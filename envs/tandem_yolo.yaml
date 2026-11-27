@@ -1,21 +1,13 @@
-name: yolo_env
+# ROS 2 Humble uses system Python 3.10. See ../requirements.txt.
+# Retained as a record of model tooling; do not run ROS in a Noetic Python 3.9 env.
+name: yolo_ros2
 channels:
   - defaults
 dependencies:
-  - python=3.9
+  - python=3.10
   - pip
   - pip:
-      # --- ROS Essentials (Para que funcione rosbag y demás) ---
-      - rospkg
-      - catkin-pkg
-      - pyyaml
-      
-      # --- Computer Vision & AI (El cerebro) ---
-      # Ultralytics instala solo: Torch, Numpy, Pandas, Matplotlib, Pillow
+      - numpy<2
       - ultralytics==8.3.236
-      - opencv-python==4.12.0.88
-      - scipy
-      
-      # --- Utilidades varias ---
-      - psutil
-      - requests
+      - opencv-python<4.12
+      - pyyaml

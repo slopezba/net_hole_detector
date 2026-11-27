@@ -1,4 +1,4 @@
-Header header
+std_msgs/Header header
 
 # Escala calculada (metros/pixel)
 float32 scale_m_per_px

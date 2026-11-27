@@ -1,34 +1,24 @@
 #!/usr/bin/env python3
 import cv2
 import numpy as np
-import rospy
 
 class ScaleEstimator:
-    def __init__(self):
-        # VISION PARAMETERS
-        raw_block_sz = rospy.get_param('~thresh_block_size', 41)
-        self.thresh_c = rospy.get_param('~thresh_c', 5)
-
-        # NOISE FILTERS
-        raw_blur_k    = rospy.get_param('~blur_kernel', 7)
-        raw_morph_k   = rospy.get_param('~morph_kernel', 5)
-
-        # GEOMETRIC FILTERS
-        self.min_area          = rospy.get_param('~min_area_px', 25)
-        self.max_percent_area  = rospy.get_param('~max_percent_area', 0.1)
-
-        # =========================================
-        # SANITY CHECK (Force ODD NUMBERS)
-        # =========================================
-        self.thresh_block_size = raw_block_sz + 1 if raw_block_sz % 2 == 0 else raw_block_sz
-        self.blur_k            = raw_blur_k + 1   if raw_blur_k % 2 == 0 else raw_blur_k
-        self.morph_k           = raw_morph_k + 1  if raw_morph_k % 2 == 0 else raw_morph_k
-
-        # Logging with info.
-        rospy.loginfo(f"[ScaleEstimator] Config Loaded: Blur={self.blur_k}, ThreshBlock={self.thresh_block_size}, C={self.thresh_c}")
+    def __init__(self, *, thresh_block_size=41, thresh_c=5.0,
+                 blur_kernel=7, morph_kernel=5, min_area_px=25.0,
+                 max_percent_area=0.1):
+        if min(blur_kernel, morph_kernel) < 1 or thresh_block_size < 3:
+            raise ValueError("Invalid blur/morph/threshold kernel size")
+        if min_area_px <= 0 or not 0 < max_percent_area <= 1:
+            raise ValueError("Invalid blob area limits")
+        self.thresh_block_size = thresh_block_size | 1
+        self.blur_k = blur_kernel | 1
+        self.morph_k = morph_kernel | 1
+        self.thresh_c = thresh_c
+        self.min_area = min_area_px
+        self.max_percent_area = max_percent_area
 
 
-    def get_scale_and_images(self, cv_image, real_area_m2=0.000225, yolo_bboxes=[]):
+    def get_scale_and_images(self, cv_image, real_area_m2=0.000225, yolo_bboxes=None):
         """
         Calculates Meters/Pixel scale based in SQUARE ROOT of AREA of blobs
         This is more robust than using the width. With a black net and blue background
@@ -137,7 +127,7 @@ class ScaleEstimator:
 
 
         if not sqrt_areas:
-            return None, None, None, None
+            return None, None, None, None, None
         
         # 4. Using MEDIAN to avoid Damaged Holes (that passed the filter) to affect the calculations
         # we call this the "Characteristic Longitude"
@@ -153,7 +143,7 @@ class ScaleEstimator:
         cv2.drawContours(overlay_img, valid_contours, -1, (0, 255, 0), 3)
 
         # Mask 1: ALL BLOBS (for debug) White backgorund, Black holes
-        mask_all = np.ones_like(blue, dtype=np.uint8)
+        mask_all = np.zeros_like(blue, dtype=np.uint8)
         cv2.drawContours(mask_all, valid_contours, -1, 255, -1)
 
         # Mask 2: ONLY in BBOXES

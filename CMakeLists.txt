@@ -1,61 +1,35 @@
-cmake_minimum_required(VERSION 3.0.2)
+cmake_minimum_required(VERSION 3.8)
 project(net_hole_detector)
 
-# Busca las dependencias de ROS (rospy es la básica para Python)
-find_package(catkin REQUIRED COMPONENTS
-  rospy
-  std_msgs
-  sensor_msgs
-  cv_bridge
-  geometry_msgs
-  message_generation
+find_package(ament_cmake REQUIRED)
+find_package(ament_cmake_python REQUIRED)
+find_package(rosidl_default_generators REQUIRED)
+find_package(std_msgs REQUIRED)
+
+rosidl_generate_interfaces(${PROJECT_NAME}
+  "msg/BoundingBox.msg"
+  "msg/BoundingBoxArray.msg"
+  "msg/Detection3D.msg"
+  "msg/Detection3DArray.msg"
+  "msg/NetStats.msg"
+  DEPENDENCIES std_msgs
 )
 
-# ------------------------------------------------
-# 1. Configurar Librerías Python (setup.py)
-# ------------------------------------------------
-# Esto hace que 'net_hole_detector' sea importable desde cualquier lado
-catkin_python_setup()
-
-# Configurar Mensajes
-add_message_files(
-  FILES
-  BoundingBox.msg      # <--- AÑADIR
-  BoundingBoxArray.msg
-  Detection3D.msg
-  Detection3DArray.msg
-  NetStats.msg
+# rosidl owns net_hole_detector.msg. Install the algorithm under a separate
+# namespace without another ament_python_install_package target.
+ament_get_python_install_dir(PYTHON_INSTALL_DIR)
+install(DIRECTORY src/net_hole_detector_core
+  DESTINATION "${PYTHON_INSTALL_DIR}"
+  PATTERN "__pycache__" EXCLUDE
 )
-
-generate_messages(
-  DEPENDENCIES
-  std_msgs
-  sensor_msgs
-  geometry_msgs # Si usas PointStamped
-)
-
-
-# ------------------------------------------------
-# 2. Configurar el Paquete ROS
-# ------------------------------------------------
-catkin_package(
-#  INCLUDE_DIRS include
-#  LIBRARIES net_hole_detector
-  CATKIN_DEPENDS rospy message_runtime std_msgs sensor_msgs geometry_msgs
-#  DEPENDS system_lib
-)
-
-# ------------------------------------------------
-# 3. Instalar Ejecutables (Scripts)
-# ------------------------------------------------
-# Esto instala tu controlador para que puedas usar 'rosrun'
-catkin_install_python(PROGRAMS
-  scripts/detector_node.py
-  scripts/manual_test_1.py
-  DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
-)
-
-# (Opcional) Si quieres instalar carpetas extra como launch o config
-# install(DIRECTORY launch config
-#   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
-# )
+install(PROGRAMS scripts/detector_node.py DESTINATION lib/${PROJECT_NAME})
+install(DIRECTORY launch config weights DESTINATION share/${PROJECT_NAME})
+install(FILES requirements.txt README.md DESTINATION share/${PROJECT_NAME})
+if(BUILD_TESTING)
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(perception test/test_perception.py
+    APPEND_ENV PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
+  )
+endif()
+ament_export_dependencies(rosidl_default_runtime)
+ament_package()

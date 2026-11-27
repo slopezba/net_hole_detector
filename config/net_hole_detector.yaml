@@ -1,0 +1,24 @@
+/**:
+  ros__parameters:
+    confidenceThreshold: 0.4
+    period: 0.5
+    max_detections: 5
+    input_size: 640
+    # Original physical cell size (1.5 cm). Adjust to your actual net.
+    mesh_cell_size_m: 0.015
+    calibration_file: ""
+    camera_frame: ""
+    target_frame: world_ned
+    tf_timeout_s: 0.2
+    # Remaining percentage weights proximity: 1 / (1 + distance / distance_scale_m).
+    confidence_weight_percent: 50.0
+    distance_scale_m: 1.0
+    use_clahe: false
+    clip_limit: 2.5
+    grid_size: 8
+    blur_kernel: 7
+    morph_kernel: 5
+    thresh_block_size: 41
+    thresh_c: 5.0
+    min_area_px: 25.0
+    max_percent_area: 0.1

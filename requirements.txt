@@ -1,0 +1,4 @@
+# Original Ultralytics version; NumPy must match Humble's cv_bridge ABI.
+numpy<2
+ultralytics==8.3.236
+opencv-python<4.12

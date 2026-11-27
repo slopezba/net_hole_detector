@@ -114,15 +114,17 @@ class CameraGeometry:
         """
         # Extract intrinsec parameters
         # Stores distorsion coefficients
-        self.dist_coeffs = np.array(camera_info_msg.D)
+        self.dist_coeffs = np.array(camera_info_msg.d)
 
         # 1. Store K MATRIX (3x3) -> For RAW
-        self.k_matrix = np.array(camera_info_msg.K).reshape(3, 3)
+        self.k_matrix = np.array(camera_info_msg.k).reshape(3, 3)
 
         # 2. Store P MATRIX (3x3) -> For Rect
-        p_full = np.array(camera_info_msg.P).reshape(3, 4)
+        p_full = np.array(camera_info_msg.p).reshape(3, 4)
         self.p_matrix = p_full[:3, :3] # stay with 3x3 left side
 
+        self.img_w = camera_info_msg.width
+        self.img_h = camera_info_msg.height
         self.is_calibrated = True
 
         if not self.has_printed_info:
@@ -153,8 +155,12 @@ class CameraGeometry:
             matrix = self.k_matrix
 
         # If P is None (Incomplete YAML), fallback to K
-        if matrix is None: 
+        if matrix is None or matrix[0, 0] <= 0 or matrix[1, 1] <= 0: 
             matrix = self.k_matrix
+
+        if not np.isfinite(matrix).all() or matrix[0, 0] <= 0 or matrix[1, 1] <= 0:
+            self.is_calibrated = False
+            return
 
         # Update values
         self.fx = matrix[0, 0]
@@ -309,24 +315,3 @@ class CameraGeometry:
 
 
     
-# TESTING BLOCK (Only to execute this file directly)
-if __name__ == "__main__":
-    print("Executing unitary test from CameraGeometry...")
-
-    # Dummy data to test it does not explode
-    K_dummy = np.array([[1000, 0, 960], [0, 1000, 540], [0, 0, 1]])
-    geom = CameraGeometry(K_dummy, 1920, 1080)
-
-    # Dummy Bounding Box: [class, x, y, w, h]
-    bbox_dummy = [0, 0.5, 0.5, 0.1, 0.1]
-
-    px = geom.yolo_to_pixels(bbox_dummy)
-    res = geom.calculate_position_3d(px, 0.015) # 1.5 cm
-
-    print(f"Test result: {res}")
-    
-
-    # Es esta la matriz que necesito?? No necesito la P con las rotaciones?? Creo que como la cámara es MONO, tampoco hace falta
-    # Necesito algún set_image_dimensions?? No hace falta, ya lo hago
-    # Podría meterle un publisher a esto, para saber cuando está recibiendo la camera info y las imágenes?? tiene sentido??
-    # cuando sino empiezo con el get_z_distance?? Tampoco hace falta
